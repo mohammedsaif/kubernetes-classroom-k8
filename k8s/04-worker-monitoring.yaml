@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      containers:
+        - name: worker
+          image: classroom-api:v1
+          imagePullPolicy: IfNotPresent
+          command: ["python", "worker.py"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitoring-api
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: monitoring-api}
+  template:
+    metadata:
+      labels: {app: monitoring-api}
+    spec:
+      containers:
+        - name: api
+          image: classroom-api:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ROLE
+              value: monitoring
+          ports:
+            - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitoring-api
+  namespace: monitoring
+spec:
+  selector: {app: monitoring-api}
+  ports:
+    - port: 8000
+      targetPort: 8000
